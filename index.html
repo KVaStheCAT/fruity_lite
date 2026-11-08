@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fruity Lite</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(#5a636e,#262b31);color:#e6ebf0;min-height:100vh;font-size:13px;user-select:none}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 14px;background:linear-gradient(#6b7580,#3c434c);border-bottom:2px solid #1b1f24;box-shadow:inset 0 1px 0 #8c97a3}
+.logo{font:900 22px/1 "Trebuchet MS",sans-serif;color:#ffb62e;text-shadow:0 2px 0 #7a3d00,0 0 12px rgba(255,170,30,.45);margin-right:6px}
+.logo span{color:#9be35a;text-shadow:0 2px 0 #2c5d10}
+.btn{border:1px solid #14181c;border-radius:6px;padding:7px 12px;background:linear-gradient(#8a94a0,#4a525c 55%,#3a4149);color:#fff;font-weight:700;cursor:pointer;text-shadow:0 1px 1px #000;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);font-family:inherit;font-size:13px;display:inline-block}
+.btn:hover{filter:brightness(1.12)}
+.btn:active{transform:translateY(1px)}
+.btn.play{background:linear-gradient(#a6f078,#4cae2e)}
+.btn.stop{background:linear-gradient(#ff9d9d,#c94646)}
+.btn.small{padding:3px 9px}
+.btn.tog{opacity:.55}
+.btn.tog.on{opacity:1;box-shadow:inset 0 0 0 2px #ffb62e}
+.lcd{background:linear-gradient(#0a1a10,#020805);border:1px solid #000;border-radius:5px;padding:5px 12px;font-family:Consolas,"Courier New",monospace;color:#7bff9a;text-shadow:0 0 8px #2f2;min-width:120px;box-shadow:inset 0 0 10px #000}
+#beatLcd{font-size:22px;font-weight:bold}
+.lcd small{font-size:11px;color:#9fe8b0}
+.box{display:flex;align-items:center;gap:6px;background:#3a424b;padding:6px 10px;border-radius:6px;border:1px solid #1b1f24;color:#dfe6ee}
+input[type=number]{width:62px;background:#0c1218;color:#7bff9a;border:1px solid #000;border-radius:4px;padding:4px;font-family:Consolas,monospace;font-size:14px;text-align:center}
+.mname{background:#0c1218;color:#ffd27a;border:1px solid #000;border-radius:4px;padding:6px 8px;font:700 14px "Segoe UI",sans-serif;width:200px;text-align:center}
+select{background:#1e242b;color:#eee;border:1px solid #111;border-radius:5px;padding:6px}
+canvas#scope{border:1px solid #000;border-radius:4px;margin-left:auto}
+.secwrap{margin:0 12px 12px;background:#2c3238;border:1px solid #14181c;border-radius:6px;padding:8px;box-shadow:inset 0 0 14px #000}
+.sechead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.sechead h3{margin:0 8px 0 0;color:#ffb62e;font-size:14px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#383f47;border:1px solid #1b1f24;border-radius:5px;margin-bottom:8px}
+.cnt{color:#cfd6de;min-width:44px;text-align:center}
+.zoomlbl{color:#cfd6de}
+.main{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.rackwrap{flex:1;min-width:320px;background:#262c32;border:1px solid #14181c;border-radius:6px;padding:8px;box-shadow:inset 0 0 14px #000;overflow-x:auto}
+.ch{--c:#ff9a1f;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:linear-gradient(#4d5660,#3a4149);border:1px solid #14181c;border-radius:5px;padding:5px 7px;margin-bottom:5px;min-width:820px}
+.ch.muted{opacity:.45}
+.name{display:flex;align-items:center;gap:6px;width:150px}
+.nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;max-width:95px}
+.led{width:14px;height:14px;border-radius:50%;cursor:pointer;border:1px solid #000;background:var(--c);box-shadow:0 0 6px var(--c),inset 0 1px 0 rgba(255,255,255,.5);flex:none}
+.muted .led{background:#2b3036;box-shadow:none}
+.x{background:none;border:none;color:#ff8a8a;font-size:16px;cursor:pointer;padding:0 2px}
+.ctl{display:flex;flex-direction:column;font-size:10px;color:#cfd6de;width:105px}
+.ctl input{width:100%;margin:0}
+.ctl .val{text-align:right;color:#fff}
+.note{background:#1c2228;color:#fff;border:1px solid #000;border-radius:4px;font-size:11px;width:72px;padding:2px}
+.steps{display:flex;gap:3px;margin-left:auto}
+.step{width:24px;height:30px;border-radius:4px;border:1px solid #101417;background:linear-gradient(#2d343c,#1f2429);cursor:pointer;flex:none}
+.step.alt{background:linear-gradient(#3e4750,#2c333b)}
+.step.on{background:linear-gradient(#fff6c2,var(--c) 70%);box-shadow:0 0 8px var(--c);border-color:#222}
+.step.now{outline:2px solid #fff;outline-offset:-1px}
+.step.now:not(.on){background:#5b6672}
+aside{width:260px;display:flex;flex-direction:column;gap:12px}
+.panel{background:#2c3238;border:1px solid #14181c;border-radius:6px;padding:10px;box-shadow:inset 0 0 10px #000}
+.panel h3{margin:0 0 8px;color:#ffb62e;font-size:14px}
+.eqrow{display:flex;align-items:center;gap:6px;margin:6px 0;color:#cfd6de}
+.eqrow label{width:72px}
+.eqrow input{flex:1}
+.eqrow span{width:44px;text-align:right;color:#fff;font-family:Consolas,monospace}
+.empty{color:#9aa5b1;text-align:center;padding:24px;border:2px dashed #4a535d;border-radius:6px}
+.help ol{margin:0;padding-left:18px}
+.help li{margin:5px 0;color:#c9d1da;line-height:1.35}
+.hint{color:#8d98a4;font-size:11px;margin-top:6px;line-height:1.4}
+.msg{color:#ffd27a;font-size:12px;margin-left:6px;min-width:120px}
+
+/* ---- Аранжировка ---- */
+.arrscroll{overflow-x:auto;border:1px solid #14181c;border-radius:4px;background:#23282e}
+#arr{min-width:100%;display:inline-block}
+.trow{display:flex;border-bottom:1px solid #1d2227}
+.trow.muted .tlane{opacity:.45}
+.thead{width:150px;flex:none;padding:5px 6px;background:#3a424b;border-right:1px solid #111;position:sticky;left:0;z-index:2;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.thead .nm{max-width:100px}
+.badge{font-size:11px;color:#ffd27a}
+.tlane{position:relative;height:64px;flex:none;background-color:#2a3036}
+.tlane.ruler{height:22px;background-color:#333a42}
+.bar{position:absolute;top:2px;bottom:0;font-size:10px;color:#cfd8e2;padding-left:4px;border-left:1px solid #6b7682;pointer-events:none}
+.playhead{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ff5d5d;box-shadow:0 0 6px #ff3b3b;pointer-events:none;z-index:4}
+.clip{position:absolute;top:5px;height:54px;border-radius:6px;background:linear-gradient(rgba(255,255,255,.14),rgba(0,0,0,.28)),var(--c);border:1px solid rgba(0,0,0,.5);overflow:hidden;cursor:grab;z-index:1}
+.clip.pat{background:#1c2127;border-color:var(--c)}
+.clip.sel{box-shadow:0 0 0 2px #fff}
+.clip:active{cursor:grabbing}
+.wave{position:absolute;left:0;top:0;pointer-events:none}
+.cl{position:absolute;left:10px;top:2px;font-size:10px;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;max-width:calc(100% - 20px)}
+.hd{position:absolute;top:0;bottom:0;width:7px;background:rgba(0,0,0,.3);cursor:ew-resize;z-index:2}
+.hd.l{left:0;border-radius:6px 0 0 6px}
+.hd.r{right:0;border-radius:0 6px 6px 0}
+.cx{position:absolute;right:3px;top:3px;width:18px;height:18px;border:none;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:16px;cursor:pointer;padding:0;z-index:3}
+.cx:hover{background:#c94646}
+
+/* ---- Касания и телефоны ---- */
+.clip,.hd{touch-action:none}
+button,select,input{touch-action:manipulation}
+@media (max-width:800px){
+  header{gap:8px;padding:6px 8px}
+  .logo{font-size:18px}
+  .btn{padding:9px 10px;font-size:14px}
+  .btn.small{padding:6px 9px}
+  .secwrap{margin:0 6px 10px;padding:6px}
+  .sechead{gap:6px}
+  .sechead h3{width:100%}
+  .toolbar{gap:6px;padding:6px}
+  .mname{width:100%}
+  canvas#scope{margin-left:0}
+  .lcd{min-width:0}
+  .main{flex-direction:column;gap:8px}
+  .rackwrap{min-width:0;width:100%;padding:6px}
+  aside{width:100%;flex-direction:row;flex-wrap:wrap}
+  aside .panel{flex:1 1 240px}
+  .name{width:120px}
+  .ctl{width:90px}
+  .thead{width:120px}
+  .step{width:26px;height:36px}
+  .hd{width:12px}
+  .cx{width:22px;height:22px;font-size:15px}
+  .clip{top:6px}
+  input[type=number],.mname,select,.note{font-size:16px}
+  .arrscroll{-webkit-overflow-scrolling:touch}
+  .rackwrap{-webkit-overflow-scrolling:touch}
+}
+@media (max-width:480px){
+  .box{padding:4px 6px}
+  .box input[type=range]{width:90px}
+  .step{width:22px;height:34px}
+  .ch{min-width:760px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Fruity<span>Lite</span></div>
+  <button id="playBtn" class="btn play" title="Пробел">▶ Play</button>
+  <button id="stopBtn" class="btn stop">■ Stop</button>
+  <div class="lcd">
+    <div id="beatLcd">1.1</div>
+    <small>такт.бит</small>
+  </div>
+  <div class="box">
+    <span>BPM</span>
+    <button id="bpmDown" class="btn small">−</button>
+    <input type="number" id="bpmInput" min="60" max="200" value="120">
+    <button id="bpmUp" class="btn small">+</button>
+  </div>
+  <div class="box">
+    <span>Громкость</span>
+    <input type="range" id="masterVol" min="0" max="1.5" step="0.01" value="0.8" style="width:110px">
+  </div>
+  <button id="togArr" class="btn tog on">🎛 Аранжировка</button>
+  <button id="togDrum" class="btn tog on">🥁 Драм-машина</button>
+  <canvas id="scope" width="220" height="56"></canvas>
+</header>
+
+<!-- ===== АРРАНЖИРОВКА ===== -->
+<div class="secwrap" id="arrSec">
+  <div class="sechead">
+    <h3>Аранжировка</h3>
+    <button id="addAudioBtn" class="btn">🎤 Аудио-дорожка</button>
+    <input type="file" id="audioIn" accept="audio/*" multiple hidden>
+<input type="file" id="projIn" accept=".json,application/json" hidden>
+<input type="file" id="machIn" accept=".json,application/json" hidden>
+    <button id="splitBtn" class="btn small" title="S">✂ Резать</button>
+    <button id="copyBtn" class="btn small" title="Ctrl+C">⧉ Копировать</button>
+    <button id="pasteBtn" class="btn small" title="Ctrl+V">📋 Вставить</button>
+    <button id="dupBtn" class="btn small" title="Ctrl+D">＋ Дубль</button>
+    <button id="barMinus" class="btn small">−</button>
+    <span id="barsLbl" class="cnt">4 такта</span>
+    <button id="barPlus" class="btn small">+</button>
+    <span class="zoomlbl">Масштаб</span>
+    <input type="range" id="zoom" min="2" max="20" step="1" value="8" style="width:110px">
+    <button id="saveProj" class="btn small">💾 Проект .json</button>
+    <button id="openProj" class="btn small">📂 Открыть проект</button>
+    <button id="expMix" class="btn small">🎵 Экспорт MP3</button>
+    <button id="expMixWav" class="btn small">WAV</button>
+  </div>
+  <div class="arrscroll"><div id="arr"></div></div>
+  <div class="hint">Резать (S) — делит выбранный аудиоклип в позиции плей-хеда. Копировать/Вставить, Дубль (Ctrl+D) — работают для клипов обоих типов. Клипы драм-машин занимают один такт: выбери «➕ В аранжировку» в драм-машине. Клипы привязаны к сетке: при смене BPM длина в тактах меняется.</div>
+</div>
+
+<!-- ===== ДРАМ-МАШИНА ===== -->
+<div class="secwrap" id="drumSec">
+  <div class="sechead">
+    <h3>Драм-машина</h3>
+    <button id="prevM" class="btn small" title="Предыдущая">◀</button>
+    <input id="mName" class="mname" maxlength="40">
+    <button id="nextM" class="btn small" title="Следующая (после последней — новая пустая)">▶</button>
+    <span id="mCount" class="cnt">1 / 1</span>
+    <button id="toArr" class="btn">➕ В аранжировку</button>
+    <button id="loopM" class="btn">🔁 Слушать паттерн</button>
+    <button id="delM" class="btn small">🗑 Удалить</button>
+    <span id="msg" class="msg"></span>
+    <button id="saveM" class="btn small">💾 Драм-машина .json</button>
+    <button id="openM" class="btn small">📂 Открыть .json</button>
+    <span class="cnt">Повторов:</span>
+    <input type="number" id="reps" min="1" max="16" value="4" style="width:56px">
+    <button id="expM" class="btn small">🎵 Экспорт MP3</button>
+    <button id="expMWav" class="btn small">WAV</button>
+  </div>
+  <div class="toolbar">
+    <span>Добавить:</span>
+    <select id="addType">
+      <optgroup label="Драм-синтезаторы">
+        <option value="drum:kick">Kick (бочка)</option>
+        <option value="drum:snare">Snare (малый)</option>
+        <option value="drum:hat">Hi-hat (хэт)</option>
+        <option value="drum:clap">Clap (хлопок)</option>
+      </optgroup>
+      <optgroup label="Синтезаторы">
+        <option value="synth:saw">Пила (saw)</option>
+        <option value="synth:square">Квадрат (square)</option>
+        <option value="synth:tri">Треугольник</option>
+        <option value="synth:sine">Синус</option>
+      </optgroup>
+    </select>
+    <button id="addBtn" class="btn">+ Канал</button>
+    <label class="btn" style="margin-left:10px">📂 Семпл (одиночный удар)
+      <input type="file" id="fileIn" accept="audio/*" multiple hidden>
+    </label>
+    <button id="clearBtn" class="btn">Очистить сетку</button>
+  </div>
+  <div class="main">
+    <div class="rackwrap" id="rackwrap">
+      <div id="rack"></div>
+      <div class="hint">Аудиофайлы можно перетащить сюда — станут одиночными семплами этой драм-машины.</div>
+    </div>
+    <aside>
+      <div class="panel">
+        <h3>Мастер-эквалайзер</h3>
+        <div class="eqrow"><label>Низы</label><input type="range" id="eqLow" min="-12" max="12" step="1" value="0"><span id="eqLowV">0 dB</span></div>
+        <div class="eqrow"><label>Середина</label><input type="range" id="eqMid" min="-12" max="12" step="1" value="0"><span id="eqMidV">0 dB</span></div>
+        <div class="eqrow"><label>Верха</label><input type="range" id="eqHigh" min="-12" max="12" step="1" value="0"><span id="eqHighV">0 dB</span></div>
+      </div>
+      <div class="panel help">
+        <h3>Как пользоваться</h3>
+        <ol>
+          <li>Драм-машина — это паттерн на 16 шагов (один такт). Листай её стрелками ◀ ▶; после последней откроется новая пустая.</li>
+          <li>Назови её, наполни каналами и нажми «➕ В аранжировку» — паттерн встанет в такт на своей дорожке.</li>
+          <li>«🔁 Слушать паттерн» — зациклить текущую драм-машину для проверки.</li>
+          <li>Play запускает аранжировку с плей-хеда (клик по линейке).</li>
+          <li>Аудиоклипы: тащи за середину, за края — обрезай, S — разрежь, Ctrl+C / Ctrl+V — копируй.</li>
+        </ol>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const STEPS = 16, BAR = 16;
+const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const COLORS = ['#ff9a1f','#e8c03a','#7ed957','#4fc3f7','#b07cff','#ff6f91','#ffd166','#06d6a0'];
+const SYNTH_TYPES = {saw:'sawtooth', square:'square', tri:'triangle', sine:'sine'};
+const SYNTH_NAMES = {saw:'Пила', square:'Квадрат', tri:'Треугольник', sine:'Синус'};
+const DRUM_NAMES = {kick:'Kick', snare:'Snare', hat:'Hi-hat', clap:'Clap'};
+const CLIP_H = 54;
+
+let ctx, master, analyser, noiseBuf;
+const eq = {};
+let machines = [], curIdx = 0, machineCount = 0;
+let tracks = [], trackColorIdx = 0;
+let bpm = 120, playing = false, mode = 'song', loopM = null, timer = null;
+let songStep = 0, nextTime = 0, songPos = 0, startPos = 0;
+let bars = 4, PX = 8;
+let selected = null, selTrack = null, clipboard = null;
+let showArr = true, showDrum = true;
+const activeSrcs = new Set();
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rid = () => Math.random().toString(36).slice(2);
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(text !== undefined) e.textContent = text;
+  return e;
+}
+const pat = s => [...s].map(c => c === 'x');
+const stepDur = () => 60 / bpm / 4;
+const TL = () => bars * STEPS;
+const curM = () => machines[curIdx];
+const findMachine = id => machines.find(m => m.id === id) || null;
+function noteName(n){ return NOTE_NAMES[n % 12] + (Math.floor(n / 12) - 1); }
+
+/* ---------- Аудио-граф ---------- */
+function ensureCtx(){
+  if(ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  master = ctx.createGain();
+  master.gain.value = 0.8;
+  eq.low = ctx.createBiquadFilter(); eq.low.type = 'lowshelf'; eq.low.frequency.value = 200;
+  eq.mid = ctx.createBiquadFilter(); eq.mid.type = 'peaking'; eq.mid.frequency.value = 1000; eq.mid.Q.value = 1;
+  eq.high = ctx.createBiquadFilter(); eq.high.type = 'highshelf'; eq.high.frequency.value = 4000;
+  analyser = ctx.createAnalyser(); analyser.fftSize = 256;
+  master.connect(eq.low); eq.low.connect(eq.mid); eq.mid.connect(eq.high);
+  eq.high.connect(analyser); analyser.connect(ctx.destination);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+
+/* ---------- Модели: драм-машины, каналы, дорожки ---------- */
+function makeMachine(){
+  machineCount++;
+  const m = {
+    id: rid(), name: 'Драм-машина ' + machineCount,
+    color: COLORS[(machineCount - 1) % COLORS.length], channels: []
+  };
+  machines.push(m);
+  return m;
+}
+function makeChannel(m, type, kind, name, buffer){
+  const ch = {
+    id: rid(), type, kind, name, buffer: buffer || null,
+    steps: Array(STEPS).fill(false),
+    vol: 0.8, pitch: 0, note: 60, mute: false,
+    color: COLORS[m.channels.length % COLORS.length],
+    lastSrc: null
+  };
+  ch.out = ctx.createGain();
+  ch.out.gain.value = ch.vol;
+  ch.out.connect(master);
+  m.channels.push(ch);
+  return ch;
+}
+function makeTrack(kind, name, color, machineId){
+  const tr = { id: rid(), kind, name, color, mute: false, vol: 0.8, clips: [], machineId: machineId || null, out: null };
+  if(kind === 'audio'){
+    tr.out = ctx.createGain();
+    tr.out.gain.value = tr.vol;
+    tr.out.connect(master);
+  }
+  tracks.push(tr);
+  return tr;
+}
+function drumTrackFor(m){
+  return tracks.find(t => t.kind === 'drum' && t.machineId === m.id) || makeTrack('drum', m.name, m.color, m.id);
+}
+function trackOf(c){ return tracks.find(t => t.clips.includes(c)) || null; }
+function fixSelection(){
+  if(selected && !tracks.some(t => t.clips.includes(selected))) selected = null;
+}
+
+/* ---------- Звуки ---------- */
+function noiseSrc(t, dur){
+  const s = ctx.createBufferSource();
+  s.buffer = noiseBuf;
+  s.start(t, Math.random() * 0.5, dur);
+  return s;
+}
+function drum(kind, dest, t, m){
+  if(kind === 'kick'){
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(150 * m, t);
+    o.frequency.exponentialRampToValueAtTime(45 * m, t + 0.12);
+    g.gain.setValueAtTime(1, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+    o.connect(g); g.connect(dest);
+    o.start(t); o.stop(t + 0.5);
+  }
+  else if(kind === 'snare'){
+    const n = noiseSrc(t, 0.2), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = 'bandpass'; f.frequency.value = 1800 * m;
+    g.gain.setValueAtTime(0.7, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    n.connect(f); f.connect(g); g.connect(dest);
+    const o = ctx.createOscillator(), g2 = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = 190 * m;
+    g2.gain.setValueAtTime(0.5, t);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    o.connect(g2); g2.connect(dest);
+    o.start(t); o.stop(t + 0.12);
+  }
+  else if(kind === 'hat'){
+    const n = noiseSrc(t, 0.08), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = 'highpass'; f.frequency.value = 7000 * m;
+    g.gain.setValueAtTime(0.5, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    n.connect(f); f.connect(g); g.connect(dest);
+  }
+  else if(kind === 'clap'){
+    const n = noiseSrc(t, 0.3), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = 'bandpass'; f.frequency.value = 1200 * m; f.Q.value = 0.8;
+    g.gain.setValueAtTime(0.001, t);
+    for(let k = 0; k < 3; k++){
+      const t0 = t + k * 0.012;
+      g.gain.setValueAtTime(0.9, t0);
+      g.gain.exponentialRampToValueAtTime(0.2, t0 + 0.01);
+    }
+    g.gain.setValueAtTime(0.9, t + 0.036);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+    n.connect(f); f.connect(g); g.connect(dest);
+  }
+}
+function synth(kind, dest, t, dur, m, note){
+  const o = ctx.createOscillator();
+  o.type = SYNTH_TYPES[kind];
+  o.frequency.value = 440 * Math.pow(2, (note - 69) / 12) * m;
+  const f = ctx.createBiquadFilter();
+  f.type = 'lowpass'; f.frequency.value = 2500; f.Q.value = 2;
+  const g = ctx.createGain();
+  const end = t + dur;
+  const decayEnd = t + Math.min(0.08, dur * 0.5);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.exponentialRampToValueAtTime(0.5, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.3, decayEnd);
+  g.gain.setValueAtTime(0.3, end);
+  g.gain.exponentialRampToValueAtTime(0.001, end + 0.08);
+  o.connect(f); f.connect(g); g.connect(dest);
+  o.start(t); o.stop(end + 0.1);
+}
+function trackSrc(src){
+  activeSrcs.add(src);
+  src.onended = () => activeSrcs.delete(src);
+}
+function trigger(ch, t, dur){
+  const m = Math.pow(2, ch.pitch / 12);
+  if(ch.type === 'sample'){
+    const src = ctx.createBufferSource();
+    src.buffer = ch.buffer;
+    src.playbackRate.value = m;
+    src.connect(ch.out);
+    if(ch.lastSrc){ try{ ch.lastSrc.stop(t); }catch(e){} }
+    src.start(t);
+    trackSrc(src);
+    ch.lastSrc = src;
+  }
+  else if(ch.type === 'drum') drum(ch.kind, ch.out, t, m);
+  else synth(ch.kind, ch.out, t, dur, m, ch.note);
+}
+function triggerMachineStep(m, s, t, d){
+  m.channels.forEach(ch => { if(!ch.mute && ch.steps[s]) trigger(ch, t, d); });
+}
+function playClip(tr, c, t, skipSec){
+  const dur = c.lenSec - skipSec;
+  if(dur <= 0) return;
+  const src = ctx.createBufferSource();
+  src.buffer = c.buffer;
+  src.connect(tr.out);
+  src.start(t, c.offSec + skipSec, dur);
+  trackSrc(src);
+}
+function preview(ch){
+  ensureCtx();
+  if(ctx.state !== 'running') ctx.resume();
+  trigger(ch, ctx.currentTime + 0.01, 0.2);
+}
+
+/* ---------- Плеер ---------- */
+function scheduleUI(s, t, pos){
+  const delay = Math.max(0, (t - ctx.currentTime) * 1000);
+  setTimeout(() => {
+    if(!playing) return;
+    highlight(s);
+    if(pos !== null) setPlayhead(pos);
+  }, delay);
+}
+function scheduleStep(n, t){
+  const d = stepDur(), s = n % STEPS;
+  if(mode === 'loop'){
+    if(loopM) triggerMachineStep(loopM, s, t, d);
+    scheduleUI(s, t, null);
+    return;
+  }
+  const pos = n % TL();
+  tracks.forEach(tr => {
+    if(tr.mute) return;
+    if(tr.kind === 'audio'){
+      tr.clips.forEach(c => { if(c.start === pos) playClip(tr, c, t, 0); });
+    } else {
+      tr.clips.forEach(c => {
+        const k = pos - c.start;
+        if(k >= 0 && k < STEPS){
+          const m = findMachine(c.machineId);
+          if(m) triggerMachineStep(m, k, t, d);
+        }
+      });
+    }
+  });
+  scheduleUI(s, t, pos);
+}
+function scheduler(){
+  if(!playing) return;
+  while(nextTime < ctx.currentTime + 0.12){
+    scheduleStep(songStep, nextTime);
+    nextTime += stepDur();
+    songStep++;
+  }
+  timer = setTimeout(scheduler, 25);
+}
+function startPlay(newMode, machine){
+  ensureCtx();
+  if(ctx.state !== 'running') ctx.resume();
+  if(playing) stop();
+  playing = true;
+  mode = newMode;
+  loopM = machine || null;
+  nextTime = ctx.currentTime + 0.05;
+  if(mode === 'song'){
+    startPos = songPos;
+    songStep = songPos;
+    const sd = stepDur();
+    tracks.forEach(tr => {
+      if(tr.kind !== 'audio' || tr.mute) return;
+      tr.clips.forEach(c => {
+        if(c.start < songPos && c.start + c.lenSec / sd > songPos){
+          playClip(tr, c, nextTime, (songPos - c.start) * sd);
+        }
+      });
+    });
+  } else {
+    songStep = 0;
+  }
+  scheduler();
+}
+function stop(){
+  const wasSong = playing && mode === 'song';
+  playing = false;
+  clearTimeout(timer);
+  activeSrcs.forEach(s => { try{ s.stop(); }catch(e){} });
+  activeSrcs.clear();
+  document.querySelectorAll('.step.now').forEach(e => e.classList.remove('now'));
+  if(wasSong) setPlayhead(startPos);
+  mode = 'song';
+  loopM = null;
+}
+function highlight(s){
+  document.querySelectorAll('.step.now').forEach(e => e.classList.remove('now'));
+  document.querySelectorAll(`.step[data-s="${s}"]`).forEach(e => e.classList.add('now'));
+}
+function setPlayhead(pos){
+  songPos = pos;
+  document.querySelectorAll('.playhead').forEach(p => p.style.left = (pos * PX) + 'px');
+  const bar = Math.floor(pos / STEPS) + 1;
+  const beat = Math.floor((pos % STEPS) / 4) + 1;
+  $('beatLcd').textContent = `${bar}.${beat}`;
+}
+function setBpm(v){
+  v = clamp(Math.round(v) || 120, 60, 200);
+  bpm = v;
+  $('bpmInput').value = v;
+  tracks.forEach(tr => tr.clips.forEach(updateClip));
+}
+
+/* ---------- Волна и паттерн-блоки ---------- */
+function computePeaks(buf, bins = 4000){
+  const d0 = buf.getChannelData(0);
+  const d1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : null;
+  const per = Math.ceil(d0.length / bins);
+  const peaks = new Float32Array(bins);
+  for(let b = 0; b < bins; b++){
+    let m = 0;
+    const s = b * per, e = Math.min(d0.length, s + per);
+    for(let i = s; i < e; i++){
+      let v = Math.abs(d0[i]);
+      if(d1 && Math.abs(d1[i]) > v) v = Math.abs(d1[i]);
+      if(v > m) m = v;
+    }
+    peaks[b] = m;
+  }
+  return peaks;
+}
+function prepCanvas(cv, w){
+  const H = CLIP_H, dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(H * dpr);
+  cv.style.width = w + 'px';
+  cv.style.height = H + 'px';
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, H);
+  return g;
+}
+function drawWave(c, w){
+  const H = CLIP_H, g = prepCanvas(c.cv, w);
+  const barW = 3, gap = 2;
+  const n = Math.max(1, Math.floor((w - 16) / (barW + gap)));
+  const dur = c.buffer.duration, nb = c.peaks.length;
+  const mid = H / 2 + 5, maxH = H - 24;
+  g.strokeStyle = 'rgba(255,255,255,.92)';
+  g.lineWidth = barW;
+  g.lineCap = 'round';
+  g.beginPath();
+  for(let i = 0; i < n; i++){
+    const t0 = c.offSec + (i / n) * c.lenSec;
+    const t1 = c.offSec + ((i + 1) / n) * c.lenSec;
+    const b0 = Math.max(0, Math.floor(t0 / dur * nb));
+    const b1 = Math.min(nb, Math.max(b0 + 1, Math.ceil(t1 / dur * nb)));
+    let m = 0;
+    for(let b = b0; b < b1; b++) if(c.peaks[b] > m) m = c.peaks[b];
+    const hh = Math.max(3, m * maxH);
+    const x = 8 + i * (barW + gap) + barW / 2;
+    g.moveTo(x, mid - hh / 2);
+    g.lineTo(x, mid + hh / 2);
+  }
+  g.stroke();
+}
+function drawPattern(c, w){
+  const g = prepCanvas(c.cv, w);
+  const m = findMachine(c.machineId);
+  if(!m) return;
+  const rows = Math.max(1, m.channels.length);
+  const rowH = Math.min(7, (CLIP_H - 14) / rows);
+  const sw = w / BAR;
+  m.channels.forEach((ch, r) => {
+    g.fillStyle = ch.color;
+    for(let i = 0; i < BAR; i++){
+      if(ch.steps[i]) g.fillRect(i * sw + 1, 7 + r * rowH, Math.max(1, sw - 2), Math.max(1, rowH - 1.5));
+    }
+  });
+}
+function clipSteps(c){ return c.kind === 'pattern' ? BAR : c.lenSec / stepDur(); }
+function updateClip(c){
+  if(!c.el) return;
+  const w = c.kind === 'pattern' ? BAR * PX : Math.max(6, c.lenSec / stepDur() * PX);
+  c.el.style.left = (c.start * PX) + 'px';
+  c.el.style.width = w + 'px';
+  if(c.kind === 'pattern') drawPattern(c, w);
+  else drawWave(c, w);
+}
+function refreshPatterns(){
+  tracks.forEach(tr => tr.clips.forEach(c => { if(c.kind === 'pattern') updateClip(c); }));
+}
+function selectClip(c, tr){
+  selected = c;
+  selTrack = tr || (c ? trackOf(c) : selTrack);
+  document.querySelectorAll('.clip.sel').forEach(x => x.classList.remove('sel'));
+  if(c && c.el) c.el.classList.add('sel');
+}
+function startDrag(e, c, mode){
+  e.preventDefault();
+  const sx = e.clientX;
+  const o = { start: c.start, off: c.offSec, len: c.lenSec };
+  const sd = stepDur();
+  const dur = c.kind === 'audio' ? c.buffer.duration : 0;
+  const move = ev => {
+    const dx = ev.clientX - sx;
+    const dSteps = Math.round(dx / PX);
+    if(mode === 'move'){
+      c.start = clamp(o.start + dSteps, 0, TL() - 1);
+    }
+    else if(mode === 'left'){
+      const lo = Math.ceil(Math.max(-o.start, -o.off / sd));
+      const hi = Math.floor(o.len / sd - 0.25);
+      const ds = clamp(dSteps, lo, hi);
+      c.start = o.start + ds;
+      c.offSec = o.off + ds * sd;
+      c.lenSec = o.len - ds * sd;
+    }
+    else {
+      c.lenSec = clamp(o.len + dx / PX * sd, 0.05, dur - o.off);
+    }
+    updateClip(c);
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+}
+function removeClip(c){
+  tracks.forEach(t => { t.clips = t.clips.filter(x => x !== c); });
+  if(selected === c) selected = null;
+  renderArr();
+}
+
+/* ---------- Резка, копирование, дубли ---------- */
+function splitSelected(){
+  const c = selected;
+  if(!c || c.kind !== 'audio') return;
+  const tr = trackOf(c);
+  if(!tr) return;
+  const k = songPos - c.start;
+  const sd = stepDur();
+  if(k <= 0 || k * sd >= c.lenSec) return;
+  const cut = k * sd;
+  const right = {
+    kind: 'audio', name: c.name, buffer: c.buffer, peaks: c.peaks,
+    start: songPos, offSec: c.offSec + cut, lenSec: c.lenSec - cut, el: null, cv: null
+  };
+  c.lenSec = cut;
+  tr.clips.push(right);
+  selectClip(right, tr);
+  renderArr();
+}
+function copySelected(){
+  if(!selected) return;
+  const { el, cv, ...rest } = selected;
+  clipboard = rest;
+}
+function pasteClip(){
+  if(!clipboard) return;
+  let tr;
+  if(clipboard.kind === 'pattern'){
+    const m = findMachine(clipboard.machineId);
+    if(!m) return;
+    tr = drumTrackFor(m);
+  } else {
+    tr = selTrack && selTrack.kind === 'audio'
+      ? selTrack
+      : makeTrack('audio', clipboard.name, COLORS[trackColorIdx++ % COLORS.length]);
+  }
+  const start = clipboard.kind === 'pattern' ? Math.floor(songPos / BAR) * BAR : songPos;
+  const c = { ...clipboard, start, el: null, cv: null };
+  tr.clips.push(c);
+  selectClip(c, tr);
+  renderArr();
+}
+function duplicateSelected(){
+  const c = selected;
+  if(!c) return;
+  const tr = trackOf(c);
+  if(!tr) return;
+  const n = { ...c, start: c.start + Math.ceil(clipSteps(c)), el: null, cv: null };
+  tr.clips.push(n);
+  selectClip(n, tr);
+  renderArr();
+}
+
+/* ---------- Компоненты интерфейса ---------- */
+function slider(min, max, step, val, label, onInput, fmt = v => v){
+  const w = el('label', 'ctl');
+  w.appendChild(el('span', '', label));
+  const inp = el('input');
+  inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = val;
+  const out = el('span', 'val', fmt(val));
+  inp.addEventListener('input', () => {
+    const v = parseFloat(inp.value);
+    out.textContent = fmt(v);
+    onInput(v);
+  });
+  w.append(inp, out);
+  return w;
+}
+
+function makeRow(ch){
+  const row = el('div', 'ch' + (ch.mute ? ' muted' : ''));
+  row.style.setProperty('--c', ch.color);
+
+  const name = el('div', 'name');
+  const led = el('div', 'led');
+  led.title = 'Вкл/выкл канал';
+  led.onclick = () => { ch.mute = !ch.mute; row.classList.toggle('muted', ch.mute); };
+  const nm = el('span', 'nm', ch.name);
+  nm.title = ch.name;
+  const x = el('button', 'x', '×');
+  x.title = 'Удалить канал';
+  x.onclick = () => removeMachineChannel(ch);
+  name.append(led, nm, x);
+
+  const volS = slider(0, 1.5, 0.01, ch.vol, 'Гр', v => { ch.vol = v; ch.out.gain.value = v; },
+    v => Math.round(v * 100) + '%');
+  const pitchS = slider(-12, 12, 1, ch.pitch, 'Пит', v => { ch.pitch = v; },
+    v => (v > 0 ? '+' : '') + v + ' st');
+  row.append(name, volS, pitchS);
+
+  if(ch.type === 'synth'){
+    const sel = el('select', 'note');
+    for(let n = 36; n <= 84; n++){
+      const o = el('option', '', noteName(n));
+      o.value = n;
+      if(n === ch.note) o.selected = true;
+      sel.appendChild(o);
+    }
+    sel.onchange = () => { ch.note = +sel.value; };
+    row.appendChild(sel);
+  }
+
+  const steps = el('div', 'steps');
+  for(let i = 0; i < STEPS; i++){
+    const b = el('div', 'step' + (Math.floor(i / 4) % 2 ? ' alt' : '') + (ch.steps[i] ? ' on' : ''));
+    b.dataset.s = i;
+    b.onclick = () => {
+      ch.steps[i] = !ch.steps[i];
+      b.classList.toggle('on', ch.steps[i]);
+      refreshPatterns();
+      if(ch.steps[i] && !playing) preview(ch);
+    };
+    steps.appendChild(b);
+  }
+  row.appendChild(steps);
+  return row;
+}
+
+function removeMachineChannel(ch){
+  const m = curM();
+  m.channels = m.channels.filter(c => c !== ch);
+  ch.out.disconnect();
+  renderAll();
+}
+
+function renderRack(){
+  const rack = $('rack');
+  rack.innerHTML = '';
+  const m = curM();
+  if(!m.channels.length){
+    rack.appendChild(el('div', 'empty', 'Драм-машина пуста. Добавь канал сверху или перетащи сюда аудиофайл.'));
+    return;
+  }
+  m.channels.forEach(ch => rack.appendChild(makeRow(ch)));
+}
+
+function renderDrum(){
+  const m = curM();
+  $('mName').value = m.name;
+  $('mCount').textContent = `${curIdx + 1} / ${machines.length}`;
+  renderRack();
+}
+
+function makeClip(tr, c){
+  const d = el('div', 'clip' + (c.kind === 'pattern' ? ' pat' : ''));
+  d.style.setProperty('--c', tr.color);
+  const cv = el('canvas', 'wave');
+  c.el = d;
+  c.cv = cv;
+  if(c.kind === 'audio'){
+    const hl = el('div', 'hd l'), hr = el('div', 'hd r');
+    d.append(cv, el('div', 'cl', c.name), hl, hr);
+    d.addEventListener('pointerdown', e => {
+      const mode = e.target === hl ? 'left' : e.target === hr ? 'right' : 'move';
+      selectClip(c, tr);
+      startDrag(e, c, mode);
+    });
+  } else {
+    const m = findMachine(c.machineId);
+    const del = el('button', 'cx', '×');
+    del.title = 'Удалить этот такт';
+    del.addEventListener('pointerdown', e => e.stopPropagation());
+    del.addEventListener('click', e => { e.stopPropagation(); removeClip(c); });
+    d.append(cv, el('div', 'cl', m ? m.name : '—'), del);
+    d.addEventListener('pointerdown', e => {
+      selectClip(c, tr);
+      startDrag(e, c, 'move');
+    });
+  }
+  if(c === selected) d.classList.add('sel');
+  updateClip(c);
+  return d;
+}
+
+function playheadEl(){
+  const p = el('div', 'playhead');
+  p.style.left = (songPos * PX) + 'px';
+  return p;
+}
+function setPosFromX(e, lane){
+  const r = lane.getBoundingClientRect();
+  const pos = clamp(Math.round((e.clientX - r.left) / PX), 0, TL() - 1);
+  setPlayhead(pos);
+}
+
+function makeTrackRow(tr){
+  const m = tr.kind === 'drum' ? findMachine(tr.machineId) : null;
+  const name = m ? m.name : tr.name;
+  const row = el('div', 'trow' + (tr.mute ? ' muted' : ''));
+  row.style.setProperty('--c', tr.color);
+
+  const head = el('div', 'thead');
+  const led = el('div', 'led');
+  led.title = 'Вкл/выкл дорожку';
+  led.onclick = () => { tr.mute = !tr.mute; row.classList.toggle('muted', tr.mute); };
+  const nm = el('span', 'nm', name);
+  nm.title = name;
+  const x = el('button', 'x', '×');
+  x.title = 'Удалить дорожку';
+  x.onclick = () => removeTrack(tr);
+  head.append(led, nm, x);
+  if(tr.kind === 'audio'){
+    head.appendChild(slider(0, 1.5, 0.01, tr.vol, 'Гр', v => { tr.vol = v; tr.out.gain.value = v; },
+      v => Math.round(v * 100) + '%'));
+  } else {
+    head.appendChild(el('span', 'badge', '🥁 драм-машина'));
+  }
+
+  const lane = el('div', 'tlane');
+  lane.style.width = (TL() * PX) + 'px';
+  lane.style.backgroundSize = `${PX * 4}px 100%, ${PX * 16}px 100%`;
+  lane.style.backgroundImage = 'linear-gradient(to right,#1f252b 1px,transparent 1px),linear-gradient(to right,#3d464f 1px,transparent 1px)';
+  tr.clips.forEach(c => lane.appendChild(makeClip(tr, c)));
+  lane.appendChild(playheadEl());
+  lane.addEventListener('pointerdown', e => {
+    if(e.target.closest('.clip')) return;
+    selectClip(null, tr);
+    setPosFromX(e, lane);
+  });
+  row.append(head, lane);
+  return row;
+}
+
+function removeTrack(tr){
+  if(tr.out) tr.out.disconnect();
+  tracks = tracks.filter(t => t !== tr);
+  fixSelection();
+  renderArr();
+}
+
+function renderArr(){
+  fixSelection();
+  const arr = $('arr');
+  arr.innerHTML = '';
+  const laneW = TL() * PX;
+
+  const rr = el('div', 'trow');
+  const rh = el('div', 'thead', 'Такты');
+  const rl = el('div', 'tlane ruler');
+  rl.style.width = laneW + 'px';
+  for(let b = 0; b < bars; b++){
+    const lab = el('span', 'bar', String(b + 1));
+    lab.style.left = (b * BAR * PX) + 'px';
+    rl.appendChild(lab);
+  }
+  rl.appendChild(playheadEl());
+  rl.addEventListener('pointerdown', e => setPosFromX(e, rl));
+  rr.append(rh, rl);
+  arr.appendChild(rr);
+
+  tracks.forEach(tr => arr.appendChild(makeTrackRow(tr)));
+  if(!tracks.length){
+    arr.appendChild(el('div', 'empty', 'Дорожек пока нет. Нажми «🎤 Аудио-дорожка» или перетащи файл сюда. Драм-машины добавляются кнопкой «➕ В аранжировку».'));
+  }
+}
+
+function renderAll(){
+  renderDrum();
+  renderArr();
+}
+
+/* ---------- Действия ---------- */
+async function loadFiles(files){
+  ensureCtx();
+  if(ctx.state !== 'running') ctx.resume();
+  const m = curM();
+  for(const f of files){
+    if(!(f.type.startsWith('audio') || /\.(wav|mp3|ogg|flac|m4a)$/i.test(f.name))) continue;
+    try{
+      const buf = await ctx.decodeAudioData(await f.arrayBuffer());
+      makeChannel(m, 'sample', null, f.name.replace(/\.[^.]+$/, ''), buf);
+    }catch(err){
+      showMsg('Не получилось открыть файл: ' + f.name);
+    }
+  }
+  renderAll();
+}
+
+async function loadAudioFiles(files){
+  ensureCtx();
+  if(ctx.state !== 'running') ctx.resume();
+  for(const f of files){
+    if(!(f.type.startsWith('audio') || /\.(wav|mp3|ogg|flac|m4a)$/i.test(f.name))) continue;
+    try{
+      const buf = await ctx.decodeAudioData(await f.arrayBuffer());
+      const name = f.name.replace(/\.[^.]+$/, '');
+      const tr = makeTrack('audio', name, COLORS[trackColorIdx++ % COLORS.length]);
+      tr.clips.push({
+        kind: 'audio', name, buffer: buf, peaks: computePeaks(buf),
+        start: 0, offSec: 0, lenSec: buf.duration, el: null, cv: null
+      });
+    }catch(err){
+      showMsg('Не получилось открыть файл: ' + f.name);
+    }
+  }
+  renderArr();
+}
+
+function addPatternToArr(){
+  const m = curM();
+  const tr = drumTrackFor(m);
+  let b = Math.floor(songPos / BAR);
+  const busy = bb => tr.clips.some(c => c.start < bb * BAR + BAR && c.start + BAR > bb * BAR);
+  while(busy(b)) b++;
+  if(b >= 64){ showMsg('Слишком много тактов (максимум 64)'); return; }
+  if(b >= bars) setBars(b + 1);
+  tr.clips.push({ kind: 'pattern', machineId: m.id, start: b * BAR, el: null, cv: null });
+  renderArr();
+}
+
+function goMachine(delta){
+  if(delta < 0){
+    if(curIdx === 0) return;
+    curIdx--;
+  } else {
+    if(curIdx === machines.length - 1) makeMachine();
+    curIdx++;
+  }
+  renderAll();
+}
+function renameMachine(v){
+  const m = curM();
+  m.name = v.trim() || m.name;
+  renderAll();
+}
+function deleteMachine(){
+  const m = curM();
+  if(mode === 'loop' && loopM === m) stop();
+  m.channels.forEach(ch => ch.out.disconnect());
+  tracks = tracks.filter(t => !(t.kind === 'drum' && t.machineId === m.id));
+  machines = machines.filter(x => x !== m);
+  if(!machines.length) makeMachine();
+  curIdx = Math.min(curIdx, machines.length - 1);
+  showMsg(`«${m.name}» удалена`);
+  renderAll();
+}
+
+function setBars(n){
+  bars = clamp(n, 1, 64);
+  $('barsLbl').textContent = bars + (bars === 1 ? ' такт' : bars < 5 ? ' такта' : ' тактов');
+  tracks.forEach(tr => tr.clips.forEach(c => { c.start = Math.min(c.start, TL() - 1); }));
+  if(songPos >= TL()) setPlayhead(0);
+  renderArr();
+}
+function setZoom(v){
+  PX = clamp(Math.round(v), 2, 20);
+  renderArr();
+}
+
+function loadDemo(){
+  stop();
+  machines.forEach(m => m.channels.forEach(ch => ch.out.disconnect()));
+  tracks.forEach(tr => { if(tr.out) tr.out.disconnect(); });
+  machines = []; tracks = [];
+  machineCount = 0; curIdx = 0; trackColorIdx = 0;
+  selected = null; selTrack = null; clipboard = null;
+
+  const m = makeMachine();
+  makeChannel(m, 'drum', 'kick', 'Kick').steps = pat('x...x...x...x...');
+  makeChannel(m, 'drum', 'snare', 'Snare').steps = pat('....x.......x...');
+  makeChannel(m, 'drum', 'hat', 'Hi-hat').steps = pat('x.x.x.x.x.x.x.x.');
+  const bass = makeChannel(m, 'synth', 'saw', 'Бас (пила)');
+  bass.note = 36;
+  bass.steps = pat('x..x..x.x..x.x..');
+  const lead = makeChannel(m, 'synth', 'square', 'Лид (квадрат)');
+  lead.note = 67;
+  lead.steps = pat('..x...x.....x...');
+
+  setBpm(120);
+  setBars(4);
+  const tr = drumTrackFor(m);
+  tr.clips.push({ kind: 'pattern', machineId: m.id, start: 0, el: null, cv: null });
+  tr.clips.push({ kind: 'pattern', machineId: m.id, start: BAR, el: null, cv: null });
+  setPlayhead(0);
+  renderAll();
+}
+
+/* ---------- Экспорт и импорт ----------
+   JSON: проект или одна драм-машина; семплы вшиваются внутрь файла (WAV в base64),
+   поэтому файл можно открыть на другом компьютере.
+   MP3: кодер lamejs загружается с CDN; если он недоступен, сохраняется WAV. */
+function bytesToB64(u8){
+  let s = '';
+  for(let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const b64ToBytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+function encodeWav(buf){
+  const nch = buf.numberOfChannels, sr = buf.sampleRate, len = buf.length;
+  const dataLen = len * nch * 2;
+  const ab = new ArrayBuffer(44 + dataLen);
+  const v = new DataView(ab);
+  const w = (o, s) => { for(let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + dataLen, true); w(8, 'WAVE');
+  w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nch, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * nch * 2, true); v.setUint16(32, nch * 2, true);
+  v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, dataLen, true);
+  const chans = []; for(let c = 0; c < nch; c++) chans.push(buf.getChannelData(c));
+  let o = 44;
+  for(let i = 0; i < len; i++){
+    for(let c = 0; c < nch; c++){
+      const s = Math.max(-1, Math.min(1, chans[c][i]));
+      v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      o += 2;
+    }
+  }
+  return new Uint8Array(ab);
+}
+
+function download(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function serializer(){
+  const samples = {}, ids = new Map();
+  const sid = buf => {
+    if(!ids.has(buf)){
+      const id = 's' + ids.size;
+      ids.set(buf, id);
+      samples[id] = { data: bytesToB64(encodeWav(buf)) };
+    }
+    return ids.get(buf);
+  };
+  const chOut = c => ({
+    type: c.type, kind: c.kind, name: c.name, steps: c.steps, vol: c.vol, pitch: c.pitch,
+    note: c.note, mute: c.mute, color: c.color, sample: c.buffer ? sid(c.buffer) : null
+  });
+  const machOut = m => ({ id: m.id, name: m.name, color: m.color, channels: m.channels.map(chOut) });
+  const trackOut = t => ({
+    id: t.id, kind: t.kind, name: t.name, color: t.color, mute: t.mute, vol: t.vol, machineId: t.machineId,
+    clips: t.clips.map(c => c.kind === 'audio'
+      ? { kind: 'audio', name: c.name, sample: sid(c.buffer), start: c.start, offSec: c.offSec, lenSec: c.lenSec }
+      : { kind: 'pattern', machineId: c.machineId, start: c.start })
+  });
+  return { samples, machOut, trackOut };
+}
+
+function saveProject(){
+  const s = serializer();
+  const mList = machines.map(s.machOut);
+  const tList = tracks.map(s.trackOut);
+  const data = { format: 'fruity-lite-project', version: 1, bpm, bars, machines: mList, tracks: tList, samples: s.samples };
+  download(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'fruity_project.json');
+  showMsg('Проект сохранён');
+}
+function saveMachine(){
+  const m = curM();
+  const s = serializer();
+  const mOut = s.machOut(m);
+  const data = { format: 'fruity-lite-drum', version: 1, machine: mOut, samples: s.samples };
+  download(new Blob([JSON.stringify(data)], { type: 'application/json' }), (m.name || 'drum') + '.json');
+  showMsg('Драм-машина сохранена');
+}
+
+async function importSamples(samples){
+  ensureCtx();
+  const map = new Map();
+  for(const [id, s] of Object.entries(samples || {})){
+    map.set(id, await ctx.decodeAudioData(b64ToBytes(s.data).buffer));
+  }
+  return map;
+}
+function buildChannel(m, d, sm){
+  const ch = makeChannel(m, d.type, d.kind, d.name, d.sample ? sm.get(d.sample) : null);
+  Object.assign(ch, { steps: d.steps, vol: d.vol, pitch: d.pitch, note: d.note, mute: d.mute, color: d.color });
+  ch.out.gain.value = ch.vol;
+  return ch;
+}
+function buildMachine(d, sm){
+  const m = { id: rid(), name: d.name, color: d.color, channels: [] };
+  machines.push(m);
+  d.channels.forEach(c => buildChannel(m, c, sm));
+  return m;
+}
+
+async function loadProject(data){
+  if(data.format !== 'fruity-lite-project') throw new Error('not project');
+  stop();
+  ensureCtx();
+  const sm = await importSamples(data.samples);
+  machines.forEach(m => m.channels.forEach(ch => ch.out.disconnect()));
+  tracks.forEach(t => { if(t.out) t.out.disconnect(); });
+  machines = []; tracks = [];
+  selected = null; selTrack = null; clipboard = null;
+  const idMap = new Map();
+  data.machines.forEach(d => { const m = buildMachine(d, sm); idMap.set(d.id, m.id); });
+  if(!machines.length) makeMachine();
+  machineCount = machines.length;
+  curIdx = 0;
+  data.tracks.forEach(td => {
+    const tr = makeTrack(td.kind, td.name, td.color, td.machineId ? idMap.get(td.machineId) : null);
+    tr.mute = td.mute;
+    tr.vol = td.vol;
+    if(tr.out) tr.out.gain.value = td.vol;
+    tr.clips = td.clips.map(c => {
+      if(c.kind === 'audio'){
+        const buf = sm.get(c.sample);
+        return { kind: 'audio', name: c.name, buffer: buf, peaks: computePeaks(buf),
+                 start: c.start, offSec: c.offSec, lenSec: c.lenSec, el: null, cv: null };
+      }
+      return { kind: 'pattern', machineId: idMap.get(c.machineId), start: c.start, el: null, cv: null };
+    });
+  });
+  setBpm(data.bpm);
+  setBars(data.bars);
+  setPlayhead(0);
+  renderAll();
+}
+async function loadMachineFile(data){
+  if(data.format !== 'fruity-lite-drum') throw new Error('not drum');
+  ensureCtx();
+  const sm = await importSamples(data.samples);
+  const m = buildMachine(data.machine, sm);
+  curIdx = machines.indexOf(m);
+  renderAll();
+}
+
+let lameReady = null;
+function loadLame(){
+  if(window.lamejs) return Promise.resolve();
+  if(!lameReady){
+    lameReady = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';
+      s.onload = res;
+      s.onerror = () => { lameReady = null; rej(new Error('lame')); };
+      document.head.appendChild(s);
+    });
+  }
+  return lameReady;
+}
+function encodeMp3(buf){
+  const nch = buf.numberOfChannels > 1 ? 2 : 1;
+  const enc = new lamejs.Mp3Encoder(nch, buf.sampleRate, 192);
+  const toI16 = f => {
+    const o = new Int16Array(f.length);
+    for(let i = 0; i < f.length; i++){
+      const s = Math.max(-1, Math.min(1, f[i]));
+      o[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    return o;
+  };
+  const L = toI16(buf.getChannelData(0));
+  const R = nch === 2 ? toI16(buf.getChannelData(1)) : null;
+  const parts = [], B = 1152;
+  for(let i = 0; i < L.length; i += B){
+    const d = nch === 2
+      ? enc.encodeBuffer(L.subarray(i, i + B), R.subarray(i, i + B))
+      : enc.encodeBuffer(L.subarray(i, i + B));
+    if(d.length) parts.push(d);
+  }
+  const f = enc.flush();
+  if(f.length) parts.push(f);
+  return new Blob(parts, { type: 'audio/mpeg' });
+}
+async function saveAudio(buf, name, format){
+  if(format === 'mp3'){
+    try{
+      await loadLame();
+      download(encodeMp3(buf), name + '.mp3');
+      showMsg('MP3 сохранён');
+      return;
+    }catch(err){
+      showMsg('MP3 недоступен (нет интернета?), сохраняю WAV');
+    }
+  }
+  download(new Blob([encodeWav(buf)], { type: 'audio/wav' }), name + '.wav');
+  if(format === 'mp3') return;
+  showMsg('WAV сохранён');
+}
+
+/* Офлайн-рендер: временно подменяем аудио-контекст и выходные узлы,
+   прогоняем те же функции планировщика и возвращаем итоговый буфер. */
+async function renderOffline(schedule, totalSec){
+  const sr = ctx.sampleRate;
+  const oc = new OfflineAudioContext(2, Math.ceil((totalSec + 1) * sr), sr);
+  const saved = { ctx, noiseBuf, mode };
+  const outs = [];
+
+  const om = oc.createGain();
+  om.gain.value = master.gain.value;
+  const lo = oc.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 200; lo.gain.value = eq.low.gain.value;
+  const mi = oc.createBiquadFilter(); mi.type = 'peaking'; mi.frequency.value = 1000; mi.Q.value = 1; mi.gain.value = eq.mid.gain.value;
+  const hi = oc.createBiquadFilter(); hi.type = 'highshelf'; hi.frequency.value = 4000; hi.gain.value = eq.high.gain.value;
+  om.connect(lo); lo.connect(mi); mi.connect(hi); hi.connect(oc.destination);
+
+  const swap = o => {
+    outs.push([o, o.out]);
+    const g = oc.createGain();
+    g.gain.value = o.vol;
+    g.connect(om);
+    o.out = g;
+  };
+  machines.forEach(m => m.channels.forEach(swap));
+  tracks.forEach(t => { if(t.kind === 'audio') swap(t); });
+
+  noiseBuf = oc.createBuffer(1, sr, sr);
+  const nd = noiseBuf.getChannelData(0);
+  for(let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+  ctx = oc;
+  mode = 'song';
+  try{
+    schedule();
+    return await oc.startRendering();
+  } finally {
+    ctx = saved.ctx;
+    noiseBuf = saved.noiseBuf;
+    mode = saved.mode;
+    outs.forEach(([o, out]) => { o.out = out; });
+    machines.forEach(m => m.channels.forEach(ch => { ch.lastSrc = null; }));
+    activeSrcs.clear();
+  }
+}
+
+async function exportMix(format){
+  stop();
+  const sd = stepDur();
+  let end = TL() * sd;
+  tracks.forEach(t => t.clips.forEach(c => {
+    end = Math.max(end, c.kind === 'audio' ? c.start * sd + c.lenSec : (c.start + BAR) * sd);
+  }));
+  try{
+    showMsg('Рендерю аранжировку…');
+    const buf = await renderOffline(() => {
+      for(let n = 0; n < TL(); n++) scheduleStep(n, 0.05 + n * sd);
+    }, 0.05 + end);
+    await saveAudio(buf, 'arrangement', format);
+  }catch(err){
+    showMsg('Ошибка экспорта');
+  }
+}
+async function exportMachine(format){
+  stop();
+  const m = curM();
+  const reps = clamp(parseInt($('reps').value) || 1, 1, 16);
+  const sd = stepDur();
+  try{
+    showMsg('Рендерю драм-машину…');
+    const buf = await renderOffline(() => {
+      for(let n = 0; n < STEPS * reps; n++) triggerMachineStep(m, n % STEPS, 0.05 + n * sd, sd);
+    }, 0.05 + STEPS * reps * sd);
+    await saveAudio(buf, m.name, format);
+  }catch(err){
+    showMsg('Ошибка экспорта');
+  }
+}
+
+/* ---------- Сообщения и подтверждение кнопок ----------
+   Диалоги confirm/alert в некоторых окнах предпросмотра заблокированы,
+   поэтому используем собственные подсказки и двойное нажатие. */
+let msgTimer = null, armTimer = null, armedBtn = null;
+function showMsg(text){
+  $('msg').textContent = text;
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => { $('msg').textContent = ''; }, 3500);
+}
+function confirmBtn(btn, action){
+  if(armedBtn === btn){
+    clearTimeout(armTimer);
+    armedBtn = null;
+    btn.textContent = btn.dataset.label;
+    action();
+    return;
+  }
+  if(armedBtn) armedBtn.textContent = armedBtn.dataset.label;
+  armedBtn = btn;
+  btn.dataset.label = btn.dataset.label || btn.textContent;
+  btn.textContent = 'Точно?';
+  showMsg('Нажми ещё раз, чтобы подтвердить');
+  clearTimeout(armTimer);
+  armTimer = setTimeout(() => {
+    btn.textContent = btn.dataset.label;
+    armedBtn = null;
+  }, 3000);
+}
+
+/* ---------- Визуализатор ---------- */
+const scope = $('scope'), sc = scope.getContext('2d');
+const bins = new Uint8Array(128);
+function drawScope(){
+  requestAnimationFrame(drawScope);
+  const W = scope.width, H = scope.height;
+  sc.fillStyle = '#06100a';
+  sc.fillRect(0, 0, W, H);
+  if(!analyser) return;
+  analyser.getByteFrequencyData(bins);
+  const N = 48, bw = W / N;
+  for(let i = 0; i < N; i++){
+    const h = (bins[i] / 255) * H;
+    sc.fillStyle = `hsl(${40 + i * 3},100%,55%)`;
+    sc.fillRect(i * bw + 1, H - h, bw - 2, h);
+  }
+}
+
+/* ---------- Старт и события ---------- */
+ensureCtx();
+loadDemo();
+drawScope();
+
+$('playBtn').onclick = () => startPlay('song');
+$('stopBtn').onclick = stop;
+$('bpmInput').onchange = e => setBpm(parseFloat(e.target.value));
+$('bpmDown').onclick = () => setBpm(bpm - 1);
+$('bpmUp').onclick = () => setBpm(bpm + 1);
+$('masterVol').oninput = e => { ensureCtx(); master.gain.value = parseFloat(e.target.value); };
+
+const eqBind = (id, key) => {
+  const inp = $(id), out = $(id + 'V');
+  inp.oninput = () => {
+    const v = parseFloat(inp.value);
+    eq[key].gain.value = v;
+    out.textContent = v + ' dB';
+  };
+};
+eqBind('eqLow', 'low'); eqBind('eqMid', 'mid'); eqBind('eqHigh', 'high');
+
+$('togArr').onclick = () => {
+  showArr = !showArr;
+  $('arrSec').style.display = showArr ? '' : 'none';
+  $('togArr').classList.toggle('on', showArr);
+};
+$('togDrum').onclick = () => {
+  showDrum = !showDrum;
+  $('drumSec').style.display = showDrum ? '' : 'none';
+  $('togDrum').classList.toggle('on', showDrum);
+};
+
+$('prevM').onclick = () => goMachine(-1);
+$('nextM').onclick = () => goMachine(1);
+$('mName').onchange = e => renameMachine(e.target.value);
+$('toArr').onclick = addPatternToArr;
+$('loopM').onclick = () => startPlay('loop', curM());
+$('delM').onclick = () => confirmBtn($('delM'), deleteMachine);
+
+$('addBtn').onclick = () => {
+  const [type, kind] = $('addType').value.split(':');
+  const name = type === 'drum' ? DRUM_NAMES[kind] : SYNTH_NAMES[kind];
+  const ch = makeChannel(curM(), type === 'drum' ? 'drum' : 'synth', kind, name);
+  if(type === 'synth') ch.note = 60;
+  renderAll();
+};
+$('fileIn').onchange = e => { loadFiles(e.target.files); e.target.value = ''; };
+$('clearBtn').onclick = () => {
+  curM().channels.forEach(c => c.steps = Array(STEPS).fill(false));
+  refreshPatterns();
+  renderRack();
+};
+
+$('addAudioBtn').onclick = () => $('audioIn').click();
+$('audioIn').onchange = e => { loadAudioFiles(e.target.files); e.target.value = ''; };
+$('splitBtn').onclick = splitSelected;
+$('copyBtn').onclick = copySelected;
+$('pasteBtn').onclick = pasteClip;
+$('dupBtn').onclick = duplicateSelected;
+$('barMinus').onclick = () => setBars(bars - 1);
+$('barPlus').onclick = () => setBars(bars + 1);
+$('zoom').oninput = e => setZoom(parseFloat(e.target.value));
+
+const rackwrap = $('rackwrap');
+rackwrap.addEventListener('dragover', e => e.preventDefault());
+rackwrap.addEventListener('drop', e => { e.preventDefault(); loadFiles(e.dataTransfer.files); });
+const arrEl = $('arr');
+arrEl.addEventListener('dragover', e => e.preventDefault());
+arrEl.addEventListener('drop', e => { e.preventDefault(); loadAudioFiles(e.dataTransfer.files); });
+
+$('saveProj').onclick = saveProject;
+$('openProj').onclick = () => $('projIn').click();
+$('projIn').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if(!f) return;
+  try{
+    await loadProject(JSON.parse(await f.text()));
+    showMsg('Проект открыт');
+  }catch(err){
+    showMsg('Не удалось открыть проект');
+  }
+};
+$('expMix').onclick = () => exportMix('mp3');
+$('expMixWav').onclick = () => exportMix('wav');
+
+$('saveM').onclick = saveMachine;
+$('openM').onclick = () => $('machIn').click();
+$('machIn').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if(!f) return;
+  try{
+    await loadMachineFile(JSON.parse(await f.text()));
+    showMsg('Драм-машина загружена');
+  }catch(err){
+    showMsg('Не удалось открыть драм-машину');
+  }
+};
+$('expM').onclick = () => exportMachine('mp3');
+$('expMWav').onclick = () => exportMachine('wav');
+
+document.addEventListener('keydown', e => {
+  const inInput = ['INPUT','SELECT','BUTTON','TEXTAREA'].includes(e.target.tagName);
+  if(e.code === 'Space' && !inInput){
+    e.preventDefault();
+    playing ? stop() : startPlay('song');
+    return;
+  }
+  if(inInput) return;
+  const mod = e.ctrlKey || e.metaKey;
+  if(mod && e.code === 'KeyC'){ e.preventDefault(); copySelected(); }
+  else if(mod && e.code === 'KeyV'){ e.preventDefault(); pasteClip(); }
+  else if(mod && e.code === 'KeyD'){ e.preventDefault(); duplicateSelected(); }
+  else if(!mod && e.code === 'KeyS'){ splitSelected(); }
+  else if((e.code === 'Delete' || e.code === 'Backspace') && selected){
+    e.preventDefault();
+    removeClip(selected);
+  }
+});
+</script>
+</body>
+</html>
